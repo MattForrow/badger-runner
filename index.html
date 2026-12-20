@@ -60,9 +60,25 @@
     touch-action: manipulation;
   }
   #fs[hidden] { display: none; }
+  #home {                                   /* link back to the games list (floats over the empty sky) */
+    position: fixed;
+    top: 6px;
+    left: 6px;
+    z-index: 11;
+    font: bold 12px "Courier New", monospace;
+    color: #333;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.7);
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 4px 8px;
+    opacity: 0.6;
+    touch-action: manipulation;
+  }
 </style>
 </head>
 <body>
+<a id="home" href="../">HOME</a>
 <h1>BADGER RUNNER</h1>
 <canvas id="game" width="800" height="300"></canvas>
 <p>SPACE / &uarr; / tap = jump &nbsp;|&nbsp; &darr; = duck &nbsp;|&nbsp; R = restart</p>
