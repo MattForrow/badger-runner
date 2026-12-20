@@ -30,9 +30,32 @@
     /* As wide as the window allows, but never taller than the space under the title / above the help text */
     width: min(95vw, calc((100vh - 170px) * 2.6667));
     height: auto;
+    display: block;
     border: 2px solid #333;
     background: #fff;
   }
+  #stage { position: relative; line-height: 0; }
+  #duck {                                   /* touch only: hold to duck. Sits on the soil strip, so it hides nothing */
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 16.6%;                          /* the soil below the ground line: (300 - 250) / 300 */
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    font: bold 14px "Courier New", monospace;
+    line-height: 1;
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(60, 40, 20, 0.35);
+    border-top: 2px dashed rgba(255, 255, 255, 0.45);
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #duck.down { background: rgba(60, 40, 20, 0.65); }
   /* Touch screens: no title or help text, so the game can use the whole screen */
   @media (pointer: coarse) {
     h1, p { display: none; }
@@ -40,6 +63,7 @@
       width: min(100vw, calc(100vh * 2.6667));
       border: 0;
     }
+    #duck { display: flex; }
     @supports (height: 100dvh) {
       canvas { width: min(100vw, calc(100dvh * 2.6667)); }
     }
@@ -80,7 +104,10 @@
 <body>
 <a id="home" href="../">HOME</a>
 <h1>BADGER RUNNER</h1>
-<canvas id="game" width="800" height="300"></canvas>
+<div id="stage">
+  <canvas id="game" width="800" height="300"></canvas>
+  <div id="duck">&#9660; HOLD TO DUCK &#9660;</div>
+</div>
 <p>SPACE / &uarr; / tap = jump &nbsp;|&nbsp; &darr; = duck &nbsp;|&nbsp; R = restart</p>
 <button id="fs" type="button" hidden aria-label="Toggle full screen">FULL</button>
 <script src="game.js"></script>

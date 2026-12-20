@@ -93,6 +93,31 @@
     jump();
   });
 
+  // Touch screens: hold the bar along the bottom to duck (it is only shown on touch devices).
+  // It tracks its own finger, so you can keep it held and tap the game with another finger to jump.
+  const duckBar = document.getElementById("duck");
+  if (duckBar) {
+    let duckId = null;
+    const releaseDuck = () => {
+      if (duckId === null) return;
+      duckId = null;
+      duckBar.classList.remove("down");
+      badger.ducking = false;
+    };
+    duckBar.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (duckId !== null) return;
+      duckId = e.pointerId;
+      try { duckBar.setPointerCapture(duckId); } catch (err) { /* capture is only a convenience */ }
+      duckBar.classList.add("down");
+      if (gameOver) restartIfReady(); else badger.ducking = true;
+    });
+    const endDuck = (e) => { if (e.pointerId === duckId) releaseDuck(); };
+    duckBar.addEventListener("pointerup", endDuck);
+    duckBar.addEventListener("pointercancel", endDuck);
+    window.addEventListener("blur", releaseDuck);
+  }
+
   // ---------- Full screen button ----------
   // Shown on touch devices that can do it (Android, iPad). iPhone Safari can't for web pages,
   // so the button stays hidden there (use Share > Add to Home Screen; see manifest.webmanifest).
