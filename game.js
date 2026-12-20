@@ -26,6 +26,7 @@
   let clouds = [];
   let groundDots = [];
   let speed, score, distanceToNext, gameOver, lastTime, nightness, nightTarget;
+  let worldX = 0;                   // how far the world has scrolled (drives the hills and trees)
   let started = false;
   let gameOverAt = 0;
   let highScore = Number(localStorage.getItem("badgerHighScore") || 0);
@@ -51,6 +52,7 @@
     badger.onGround = true;
     nightness = 0;
     nightTarget = 0;
+    worldX = 0;
     gameOver = false;
   }
 
@@ -168,6 +170,7 @@
 
     speed = Math.min(MAX_SPEED, speed + 0.002 * dt);
     score += speed * dt * 0.1;
+    worldX += speed * dt;
 
     // Badger physics
     if (!badger.onGround) {
@@ -341,40 +344,109 @@
     ctx.restore();
   }
 
-  function render() {
-    const bg = mix("ffffff", "14142a", nightness);
-    const fg = mix("333333", "e8e8e8", nightness);
-    ctx.fillStyle = bg;
+  // ---------- Scenery (all colours fade from day to night with `nightness`) ----------
+  const mod = (a, n) => ((a % n) + n) % n;
+
+  function disc(x, y, r) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    g.addColorStop(0, mix("87c8f0", "12142f", nightness));
+    g.addColorStop(1, mix("dcf0fa", "32375f", nightness));
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    // Moon at night
+    // The sun fades into the moon
+    ctx.globalAlpha = 1 - nightness;
+    ctx.fillStyle = "#ffd84a";
+    disc(560, 62, 22);
+    ctx.globalAlpha = nightness;
+    ctx.fillStyle = "#f3efc8";
+    disc(560, 62, 18);
     if (nightness > 0.05) {
-      ctx.globalAlpha = nightness;
-      ctx.fillStyle = "#f3efc8";
-      ctx.beginPath(); ctx.arc(680, 55, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.arc(688, 50, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#fff";
+      for (let i = 0; i < 26; i++) ctx.fillRect((i * 97 + 31) % W, 8 + ((i * 53) % 120), 2, 2);
     }
+    ctx.globalAlpha = 1;
+  }
 
-    // Clouds
-    ctx.fillStyle = mix("e4e4e4", "3a3a52", nightness);
+  function drawClouds() {
+    ctx.fillStyle = mix("ffffff", "4a4e72", nightness);
     for (const c of clouds) {
-      ctx.fillRect(c.x, c.y, c.w, 8);
-      ctx.fillRect(c.x + 8, c.y - 6, c.w - 20, 6);
+      ctx.beginPath(); ctx.ellipse(c.x + c.w / 2, c.y + 4, c.w / 2, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(c.x + c.w * 0.4, c.y - 2, c.w * 0.26, 9, 0, 0, Math.PI * 2); ctx.fill();
     }
+  }
 
-    // Ground
-    ctx.fillStyle = fg;
-    ctx.fillRect(0, GROUND_Y, W, 2);
-    ctx.fillStyle = mix("999999", "777788", nightness);
+  function drawHills() {
+    // Two rows of hills that scroll slower than the ground, so they look far away
+    const rows = [
+      { color: mix("a6cf8e", "24384a", nightness), rate: 0.1,  base: 48, big: 18, wide: 80, small: 5 },
+      { color: mix("7fb86a", "1c2f3a", nightness), rate: 0.25, base: 24, big: 12, wide: 55, small: 4 },
+    ];
+    for (const r of rows) {
+      ctx.fillStyle = r.color;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      for (let x = 0; x <= W; x += 10) {
+        const wx = x + worldX * r.rate;
+        ctx.lineTo(x, GROUND_Y - r.base - Math.sin(wx / r.wide) * r.big - Math.sin(wx / 31) * r.small);
+      }
+      ctx.lineTo(W, GROUND_Y);
+      ctx.fill();
+    }
+  }
+
+  function drawTrees() {
+    // Pine trees along the back, scrolling at a medium speed. Each tree's size comes from its
+    // index, so a tree keeps its shape as it scrolls past.
+    const gap = 150, shift = worldX * 0.45;
+    const first = Math.floor(shift / gap);
+    for (let k = -1; k < Math.ceil(W / gap) + 1; k++) {
+      const i = first + k;
+      const x = k * gap - mod(shift, gap) + ((i * 53) % 60);
+      const h = 36 + ((i * 37) % 5) * 7;
+      ctx.fillStyle = mix("6b4a2a", "261a12", nightness);
+      ctx.fillRect(x - 3, GROUND_Y - 16, 6, 16);
+      ctx.fillStyle = mix("3f7a45", "14281f", nightness);
+      for (let t = 0; t < 2; t++) {
+        const top = GROUND_Y - 16 - h + t * (h * 0.35);
+        const half = h * (0.34 + t * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x + half, top + h * 0.62);
+        ctx.lineTo(x - half, top + h * 0.62);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawGround() {
+    ctx.fillStyle = mix("6fae4a", "1d3a2c", nightness);            // grass
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    ctx.fillStyle = mix("4f8a33", "142a20", nightness);            // darker edge on top of the grass
+    ctx.fillRect(0, GROUND_Y, W, 3);
+    ctx.fillStyle = mix("b08a5c", "4a3d30", nightness);            // soil
+    ctx.fillRect(0, GROUND_Y + 12, W, H - GROUND_Y - 12);
+    ctx.fillStyle = mix("8c6a40", "342a20", nightness);            // pebbles and tufts
     for (const d of groundDots) ctx.fillRect(d.x, d.y, d.w, 2);
+  }
+
+  function render() {
+    drawSky();
+    drawClouds();
+    drawHills();
+    drawTrees();
+    drawGround();
 
     for (const o of obstacles) drawObstacle(o);
     drawBadger();
 
     // HUD
-    ctx.fillStyle = fg;
+    ctx.fillStyle = nightness > 0.5 ? "#f2f2f2" : "#1d2230";
     ctx.font = "bold 18px 'Courier New', monospace";
     ctx.textAlign = "right";
     ctx.fillText(
