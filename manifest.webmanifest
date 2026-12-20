@@ -1,0 +1,9 @@
+{
+  "name": "Badger Runner",
+  "short_name": "Badger Runner",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#f7f7f7",
+  "theme_color": "#f7f7f7"
+}

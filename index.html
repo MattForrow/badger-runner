@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Badger Runner</title>
+<!-- Lets "Add to Home Screen" open the game full screen (the only way on iPhone) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Badger Runner">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
   html, body {
     margin: 0;
@@ -27,12 +33,28 @@
     background: #fff;
   }
   p { margin: 10px 0 0; font-size: 14px; }
+  #fs {                                     /* full screen button (shown by game.js on touch devices) */
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    z-index: 11;
+    font: bold 12px "Courier New", monospace;
+    color: #333;
+    background: rgba(255, 255, 255, 0.7);
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 4px 8px;
+    opacity: 0.6;
+    touch-action: manipulation;
+  }
+  #fs[hidden] { display: none; }
 </style>
 </head>
 <body>
 <h1>BADGER RUNNER</h1>
 <canvas id="game" width="800" height="300"></canvas>
 <p>SPACE / &uarr; / tap = jump &nbsp;|&nbsp; &darr; = duck &nbsp;|&nbsp; R = restart</p>
+<button id="fs" type="button" hidden aria-label="Toggle full screen">FULL</button>
 <script src="game.js"></script>
 </body>
 </html>

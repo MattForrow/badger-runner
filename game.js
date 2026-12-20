@@ -91,6 +91,32 @@
     jump();
   });
 
+  // ---------- Full screen button ----------
+  // Shown on touch devices that can do it (Android, iPad). iPhone Safari can't for web pages,
+  // so the button stays hidden there (use Share > Add to Home Screen; see manifest.webmanifest).
+  function setupFullscreen() {
+    const btn = document.getElementById("fs");
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    const allowed = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    const installed = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches
+      || navigator.standalone;
+    if (!btn || !request || !exit || !allowed || installed) return;
+
+    const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const sync = () => { btn.textContent = isFull() ? "EXIT" : "FULL"; };
+    btn.hidden = false;
+    sync();
+    btn.addEventListener("click", () => {
+      if (isFull()) { exit.call(document); return; }
+      try { request.call(root); } catch (err) { /* not allowed right now */ }
+    });
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+  }
+  if (window.matchMedia("(pointer: coarse)").matches) setupFullscreen();
+
   // ---------- Obstacles ----------
   // Types: rock, log, thorn, owl
   function spawnObstacle() {
